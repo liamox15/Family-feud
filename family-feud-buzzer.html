@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Family Feud — Buzzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@600&display=swap" rel="stylesheet">
+<script src="https://cdn.ably.com/lib/ably.min-2.js"></script>
+<style>
+  :root { --blue:#07101f; --gold:#f5c842; --red:#cc2200; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+
+  body {
+    background:var(--blue);
+    color:#fff;
+    font-family:'Barlow Condensed',sans-serif;
+    height:100vh;
+    width:100vw;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    user-select:none;
+  }
+
+  /* TEAM SELECT */
+  #teamSelect {
+    text-align:center;
+    padding:30px 20px;
+    width:100%;
+  }
+  #teamSelect h1 {
+    font-family:'Bebas Neue',sans-serif;
+    font-size:3rem;
+    color:var(--gold);
+    letter-spacing:6px;
+    text-shadow:3px 3px 0 #000;
+    margin-bottom:8px;
+  }
+  #teamSelect p {
+    color:rgba(255,255,255,0.5);
+    font-size:1rem;
+    letter-spacing:2px;
+    margin-bottom:40px;
+    text-transform:uppercase;
+  }
+  .team-btns { display:flex; flex-direction:column; gap:16px; width:100%; max-width:340px; margin:0 auto; }
+  .team-select-btn {
+    font-family:'Bebas Neue',sans-serif;
+    font-size:2rem;
+    letter-spacing:4px;
+    padding:24px;
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+    color:#fff;
+    text-shadow:2px 2px 4px rgba(0,0,0,0.5);
+    transition:all 0.15s;
+    box-shadow:0 8px 0 rgba(0,0,0,0.4);
+  }
+  .team-select-btn:active { transform:translateY(5px); box-shadow:0 3px 0 rgba(0,0,0,0.4); }
+  .team-select-btn.t1 { background:linear-gradient(135deg,#1a4a8e,#2a6abf); box-shadow:0 8px 0 #0a2050; }
+  .team-select-btn.t2 { background:linear-gradient(135deg,#8e1a1a,#bf2a2a); box-shadow:0 8px 0 #5e0808; }
+
+  /* BUZZER */
+  #buzzerScreen { display:none; width:100%; height:100%; flex-direction:column; align-items:center; justify-content:center; }
+  .team-label {
+    font-family:'Bebas Neue',sans-serif;
+    font-size:2rem;
+    letter-spacing:4px;
+    margin-bottom:30px;
+  }
+  .big-buzz-btn {
+    width:72vw;
+    height:72vw;
+    max-width:320px;
+    max-height:320px;
+    border-radius:50%;
+    border:none;
+    cursor:pointer;
+    font-family:'Bebas Neue',sans-serif;
+    font-size:clamp(2rem,8vw,3.5rem);
+    letter-spacing:4px;
+    color:#fff;
+    text-shadow:3px 3px 6px rgba(0,0,0,0.6);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    transition:all 0.1s;
+    position:relative;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .big-buzz-btn .buzz-icon { font-size:clamp(2.5rem,10vw,4.5rem); margin-bottom:8px; }
+  .big-buzz-btn.t1 { background:radial-gradient(circle at 35% 35%,#4a8ae8,#1a4a8e); box-shadow:0 12px 0 #0a2050,0 0 60px rgba(42,106,191,0.3); }
+  .big-buzz-btn.t2 { background:radial-gradient(circle at 35% 35%,#e84a4a,#8e1a1a); box-shadow:0 12px 0 #5e0808,0 0 60px rgba(191,42,42,0.3); }
+  .big-buzz-btn:active { transform:translateY(8px); }
+  .big-buzz-btn.t1:active { box-shadow:0 4px 0 #0a2050,0 0 60px rgba(42,106,191,0.3); }
+  .big-buzz-btn.t2:active { box-shadow:0 4px 0 #5e0808,0 0 60px rgba(191,42,42,0.3); }
+
+  /* BUZZED STATE */
+  .big-buzz-btn.buzzed {
+    animation:buzzPulse 0.6s ease;
+    opacity:0.7;
+  }
+  @keyframes buzzPulse {
+    0%{transform:scale(1.1)}
+    50%{transform:scale(0.95)}
+    100%{transform:scale(1)}
+  }
+
+  .status-msg {
+    margin-top:28px;
+    font-family:'Bebas Neue',sans-serif;
+    font-size:1.3rem;
+    letter-spacing:3px;
+    color:rgba(255,255,255,0.4);
+    text-align:center;
+    min-height:2rem;
+  }
+  .status-msg.buzzed-msg { color:var(--gold); animation:fadeIn 0.3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  .back-btn {
+    position:fixed;
+    top:16px;
+    left:16px;
+    background:rgba(255,255,255,0.1);
+    border:1px solid rgba(255,255,255,0.2);
+    color:rgba(255,255,255,0.5);
+    font-family:'Bebas Neue',sans-serif;
+    font-size:0.9rem;
+    letter-spacing:2px;
+    padding:6px 14px;
+    border-radius:4px;
+    cursor:pointer;
+  }
+
+  .conn-bar {
+    position:fixed;
+    top:0;
+    left:0;
+    right:0;
+    height:3px;
+    background:var(--gold);
+    transform:scaleX(0);
+    transform-origin:left;
+    transition:transform 0.5s ease;
+  }
+  .conn-bar.connected { transform:scaleX(1); }
+</style>
+</head>
+<body>
+
+<div class="conn-bar" id="connBar"></div>
+
+<!-- TEAM SELECT -->
+<div id="teamSelect">
+  <h1>Family Feud</h1>
+  <p>Which team are you?</p>
+  <div class="team-btns">
+    <button class="team-select-btn t1" onclick="selectTeam(0)">&#9889; Team 1</button>
+    <button class="team-select-btn t2" onclick="selectTeam(1)">&#9889; Team 2</button>
+  </div>
+</div>
+
+<!-- BUZZER -->
+<div id="buzzerScreen">
+  <button class="back-btn" onclick="goBack()">&#8592; Back</button>
+  <div class="team-label" id="buzzerTeamLabel">Team 1</div>
+  <button class="big-buzz-btn t1" id="bigBuzzBtn" onclick="doBuzz()">
+    <span class="buzz-icon">&#9889;</span>
+    <span>BUZZ!</span>
+  </button>
+  <div class="status-msg" id="statusMsg">Tap to buzz in</div>
+</div>
+
+<script>
+var ABLY_KEY = '96p4fg.n0VtNQ:JcsQ2Ez0DvYNtTp0DMFJnYThEPqFvWK1B9w34D6VJuE';
+var CHANNEL = 'family-feud-game';
+
+var myTeam = null;
+var hasBuzzed = false;
+var ably, channel;
+
+function initAbly() {
+  ably = new Ably.Realtime({key: ABLY_KEY, clientId: 'buzzer-' + Math.random().toString(36).slice(2)});
+  ably.connection.on('connected', function() {
+    document.getElementById('connBar').classList.add('connected');
+  });
+  channel = ably.channels.get(CHANNEL);
+  // Listen for state to reset buzz status
+  channel.subscribe('state', function(msg) {
+    var state = msg.data;
+    // If the host cleared the buzz or new round started
+    if (!state.buzz && hasBuzzed) {
+      hasBuzzed = false;
+      resetBuzzBtn();
+    }
+  });
+}
+
+function selectTeam(team) {
+  myTeam = team;
+  var label = document.getElementById('buzzerTeamLabel');
+  var btn = document.getElementById('bigBuzzBtn');
+
+  // Update team names from host state if available
+  label.textContent = team === 0 ? 'Team 1' : 'Team 2';
+  btn.className = 'big-buzz-btn ' + (team === 0 ? 't1' : 't2');
+
+  document.getElementById('teamSelect').style.display = 'none';
+  document.getElementById('buzzerScreen').style.display = 'flex';
+}
+
+function doBuzz() {
+  if (hasBuzzed) return;
+  hasBuzzed = true;
+
+  var btn = document.getElementById('bigBuzzBtn');
+  btn.classList.add('buzzed');
+
+  var msg = document.getElementById('statusMsg');
+  msg.textContent = 'BUZZED IN!';
+  msg.className = 'status-msg buzzed-msg';
+
+  // Vibrate if supported
+  if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+
+  // Publish buzz to Ably
+  channel.publish('buzz', {team: myTeam});
+}
+
+function resetBuzzBtn() {
+  var btn = document.getElementById('bigBuzzBtn');
+  btn.classList.remove('buzzed');
+  var msg = document.getElementById('statusMsg');
+  msg.textContent = 'Tap to buzz in';
+  msg.className = 'status-msg';
+}
+
+function goBack() {
+  myTeam = null;
+  hasBuzzed = false;
+  document.getElementById('buzzerScreen').style.display = 'none';
+  document.getElementById('teamSelect').style.display = 'block';
+  resetBuzzBtn();
+}
+
+initAbly();
+</script>
+</body>
+</html>

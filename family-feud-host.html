@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Family Feud — Host</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.ably.com/lib/ably.min-2.js"></script>
+<style>
+  :root { --blue:#0a1628; --gold:#f5c842; --red:#cc2200; --panel:#0d1f3c; --light:#e8e0d0; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#111; color:var(--light); font-family:'Barlow Condensed',sans-serif; min-height:100vh; }
+
+  header { background:linear-gradient(135deg,#7a0000,#cc2200,#7a0000); border-bottom:3px solid var(--gold); padding:12px 20px; display:flex; align-items:center; justify-content:space-between; }
+  header h1 { font-family:'Bebas Neue',sans-serif; font-size:1.8rem; color:var(--gold); letter-spacing:4px; }
+  .host-badge { background:rgba(0,0,0,0.4); border:1px solid rgba(245,200,66,0.4); border-radius:4px; padding:4px 12px; font-size:0.75rem; letter-spacing:2px; color:rgba(245,200,66,0.8); }
+  .conn-dot { width:10px; height:10px; border-radius:50%; background:#555; display:inline-block; margin-right:6px; }
+  .conn-dot.connected { background:#2d8c2d; box-shadow:0 0 8px #2d8c2d; }
+
+  .screen { display:none; }
+  .screen.active { display:block; }
+
+  .btn { font-family:'Bebas Neue',sans-serif; letter-spacing:2px; font-size:1.1rem; padding:10px 20px; border:none; cursor:pointer; border-radius:4px; transition:all 0.15s; }
+  .btn:active { transform:scale(0.95); }
+  .btn-gold { background:var(--gold); color:#000; box-shadow:0 3px 0 #a08000; }
+  .btn-gold:hover { background:#ffd700; transform:translateY(-1px); }
+  .btn-red { background:var(--red); color:#fff; box-shadow:0 3px 0 #800000; }
+  .btn-red:hover { background:#e02a00; transform:translateY(-1px); }
+  .btn-blue { background:#1a3a6e; color:var(--gold); border:2px solid var(--gold); }
+  .btn-blue:hover { background:#2a4a8e; transform:translateY(-1px); }
+  .btn-sm { font-size:0.9rem; padding:7px 14px; }
+  .btn-xs { font-size:0.8rem; padding:5px 10px; letter-spacing:1px; }
+
+  #setup { padding:20px; }
+  .section-title { font-family:'Bebas Neue',sans-serif; font-size:1.4rem; color:var(--gold); letter-spacing:3px; border-bottom:1px solid rgba(245,200,66,0.2); padding-bottom:4px; margin-bottom:12px; margin-top:20px; }
+  .team-inputs { display:flex; gap:12px; margin-bottom:4px; }
+  .team-box { flex:1; background:var(--panel); border:2px solid rgba(245,200,66,0.15); border-radius:6px; padding:12px; }
+  .team-box label { display:block; font-size:0.75rem; letter-spacing:2px; color:var(--gold); margin-bottom:6px; }
+  .team-box input { width:100%; background:rgba(255,255,255,0.08); border:2px solid rgba(245,200,66,0.2); color:#fff; font-family:'Barlow Condensed',sans-serif; font-size:1.2rem; padding:7px 10px; border-radius:4px; outline:none; }
+  .team-box input:focus { border-color:var(--gold); }
+
+  .q-card { background:var(--panel); border:2px solid rgba(245,200,66,0.1); border-radius:6px; padding:12px; margin-bottom:8px; }
+  .q-card-header { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px; }
+  .q-title { font-size:1rem; font-weight:600; flex:1; }
+  .answer-tags { display:flex; flex-wrap:wrap; gap:4px; }
+  .atag { background:rgba(245,200,66,0.1); border:1px solid rgba(245,200,66,0.2); border-radius:12px; padding:1px 8px; font-size:0.78rem; color:var(--gold); }
+
+  .add-form { background:var(--panel); border:2px dashed rgba(245,200,66,0.25); border-radius:6px; padding:16px; margin-top:8px; }
+  .add-form label { font-size:0.72rem; letter-spacing:2px; color:rgba(245,200,66,0.6); margin-bottom:4px; display:block; }
+  .add-form input { width:100%; background:rgba(255,255,255,0.07); border:2px solid rgba(245,200,66,0.2); color:#fff; font-family:'Barlow Condensed',sans-serif; font-size:1rem; padding:7px 10px; border-radius:4px; outline:none; margin-bottom:8px; }
+  .add-form input:focus { border-color:var(--gold); }
+  .answer-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:10px; }
+  .a-entry { display:flex; gap:4px; }
+  .a-entry input { flex:1; margin-bottom:0; }
+  .a-entry .pts { width:52px; text-align:center; }
+  .form-row { display:flex; gap:8px; justify-content:flex-end; }
+  .start-row { margin-top:24px; text-align:center; }
+
+  #game { padding:12px 16px; }
+  .score-strip { display:flex; background:#000; border:2px solid var(--gold); border-radius:8px; overflow:hidden; margin-bottom:12px; }
+  .score-half { flex:1; text-align:center; padding:8px 12px; }
+  .score-half:first-child { border-right:2px solid var(--gold); }
+  .score-half .sname { font-family:'Bebas Neue',sans-serif; font-size:1.2rem; letter-spacing:2px; color:var(--gold); }
+  .score-half .sval { font-family:'Bebas Neue',sans-serif; font-size:2.5rem; color:#fff; line-height:1; }
+  .round-info { font-size:0.8rem; letter-spacing:2px; color:rgba(245,200,66,0.5); text-align:center; margin-bottom:8px; text-transform:uppercase; }
+  .game-question { background:var(--panel); border:2px solid rgba(245,200,66,0.2); border-radius:6px; padding:10px 14px; margin-bottom:10px; font-size:1.15rem; font-weight:600; line-height:1.3; }
+
+  /* BUZZ BUTTONS */
+  .buzz-section { margin-bottom:12px; }
+  .buzz-label { font-size:0.72rem; letter-spacing:2px; color:rgba(245,200,66,0.5); text-align:center; margin-bottom:6px; text-transform:uppercase; }
+  .buzz-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .buzz-btn { font-family:'Bebas Neue',sans-serif; font-size:1.6rem; letter-spacing:3px; padding:18px 10px; border:none; border-radius:8px; cursor:pointer; transition:all 0.15s; color:#fff; text-shadow:2px 2px 4px rgba(0,0,0,0.5); box-shadow:0 6px 0 rgba(0,0,0,0.4); }
+  .buzz-btn:active { transform:translateY(4px); box-shadow:0 2px 0 rgba(0,0,0,0.4); }
+  .buzz-btn.team1 { background:linear-gradient(135deg,#1a4a8e,#2a6abf); box-shadow:0 6px 0 #0a2a5e; }
+  .buzz-btn.team1:active { box-shadow:0 2px 0 #0a2a5e; }
+  .buzz-btn.team2 { background:linear-gradient(135deg,#8e1a1a,#bf2a2a); box-shadow:0 6px 0 #5e0a0a; }
+  .buzz-btn.team2:active { box-shadow:0 2px 0 #5e0a0a; }
+  .buzz-btn.buzzed { opacity:0.5; cursor:default; }
+  .clear-buzz-btn { width:100%; margin-top:6px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.5); font-family:'Bebas Neue',sans-serif; letter-spacing:2px; font-size:0.9rem; padding:6px; border-radius:4px; cursor:pointer; }
+  .clear-buzz-btn:hover { background:rgba(255,255,255,0.15); }
+
+  .host-board { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:10px; }
+  .host-tile { background:#1a2a4a; border:2px solid #2a4a7e; border-radius:6px; display:flex; align-items:center; padding:8px 12px; gap:8px; cursor:pointer; transition:all 0.15s; min-height:52px; }
+  .host-tile:hover:not(.revealed) { border-color:var(--gold); background:#1e3458; }
+  .host-tile.revealed { background:#0a220a; border-color:#2d7c2d; cursor:default; }
+  .host-tile .hn { font-family:'Bebas Neue',sans-serif; font-size:1.1rem; color:rgba(255,255,255,0.3); min-width:22px; }
+  .host-tile .ha { flex:1; font-size:1rem; font-weight:600; }
+  .host-tile .hp { font-family:'Bebas Neue',sans-serif; font-size:1.4rem; color:var(--gold); }
+  .host-tile.revealed .ha { color:#7ddc7d; }
+  .reveal-hint { font-size:0.72rem; color:rgba(255,255,255,0.35); text-align:center; margin-bottom:6px; letter-spacing:1px; }
+
+  .strikes-row { display:flex; justify-content:center; gap:10px; margin-bottom:10px; }
+  .str-dot { width:38px; height:38px; border-radius:50%; border:3px solid rgba(204,34,0,0.25); display:flex; align-items:center; justify-content:center; font-size:1.3rem; color:transparent; }
+  .str-dot.on { background:var(--red); border-color:var(--red); color:#fff; box-shadow:0 0 16px rgba(204,34,0,0.5); }
+
+  .pot { text-align:center; margin-bottom:10px; font-family:'Bebas Neue',sans-serif; font-size:1rem; letter-spacing:2px; color:rgba(245,200,66,0.55); }
+  .pot span { font-size:1.8rem; color:var(--gold); }
+  .award-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+  .ctrl-end { text-align:center; margin-top:8px; }
+
+  /* STEAL */
+  .steal-section { background:rgba(204,34,0,0.1); border:2px solid rgba(204,34,0,0.3); border-radius:8px; padding:10px 12px; margin-bottom:8px; display:none; }
+  .steal-section.show { display:block; }
+  .steal-label { font-family:'Bebas Neue',sans-serif; font-size:1.1rem; color:var(--red); letter-spacing:2px; margin-bottom:6px; }
+  .steal-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+
+  .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.88); z-index:100; align-items:center; justify-content:center; }
+  .overlay.show { display:flex; }
+  .ov-box { background:var(--panel); border:3px solid var(--gold); border-radius:10px; padding:28px 36px; text-align:center; max-width:380px; width:90%; }
+  .ov-box h2 { font-family:'Bebas Neue',sans-serif; font-size:2.5rem; color:var(--gold); margin-bottom:6px; letter-spacing:3px; }
+  .ov-box p { color:rgba(255,255,255,0.7); margin-bottom:16px; letter-spacing:1px; }
+  .ov-pts { font-family:'Bebas Neue',sans-serif; font-size:4rem; color:#fff; line-height:1; margin:8px 0 20px; }
+  .ov-btns { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎙 Family Feud — Host</h1>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <span><span class="conn-dot" id="connDot"></span><span id="connStatus" style="font-size:0.75rem;letter-spacing:1px;color:rgba(245,200,66,0.6);">Connecting…</span></span>
+    <div class="host-badge">HOST</div>
+  </div>
+</header>
+
+<!-- SETUP -->
+<div id="setup" class="screen active">
+  <div style="background:#1a2a1a;border:1px solid #2d8c2d;border-radius:6px;padding:10px 14px;margin:16px 16px 0;font-size:0.9rem;line-height:1.5;color:#9ddc9d;">
+    📺 Open <strong>family-feud-projector.html</strong> on the projector. Send <strong>family-feud-buzzer.html</strong> to your friends' phones — all sync live!
+  </div>
+  <div style="padding:0 16px;">
+    <p class="section-title">Team Names</p>
+    <div class="team-inputs">
+      <div class="team-box"><label>Team 1</label><input type="text" id="team1name" placeholder="Team 1" maxlength="20"></div>
+      <div class="team-box"><label>Team 2</label><input type="text" id="team2name" placeholder="Team 2" maxlength="20"></div>
+    </div>
+    <p class="section-title">Questions</p>
+    <div id="questionList"></div>
+    <button class="btn btn-blue btn-sm" id="toggleBtn" onclick="toggleForm()" style="margin-bottom:8px;">+ Add Custom Question</button>
+    <div class="add-form" id="addForm" style="display:none;">
+      <label>Question</label>
+      <input type="text" id="newQ" placeholder="Name something you'd find at a BBQ…">
+      <label>Answers &amp; Points</label>
+      <div class="answer-grid" id="answerGrid"></div>
+      <div class="form-row">
+        <button class="btn btn-blue btn-sm" onclick="toggleForm()">Cancel</button>
+        <button class="btn btn-gold btn-sm" onclick="addQuestion()">Add</button>
+      </div>
+    </div>
+    <div class="start-row">
+      <button class="btn btn-gold" style="font-size:1.4rem;padding:14px 40px;" onclick="startGame()">&#9654; START GAME</button>
+    </div>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game" class="screen">
+  <div class="score-strip">
+    <div class="score-half"><div class="sname" id="sn1">Team 1</div><div class="sval" id="sv1">0</div></div>
+    <div class="score-half"><div class="sname" id="sn2">Team 2</div><div class="sval" id="sv2">0</div></div>
+  </div>
+  <div class="round-info" id="roundInfo">Round 1</div>
+  <div class="game-question" id="gameQ">—</div>
+
+  <!-- BUZZ IN -->
+  <div class="buzz-section">
+    <div class="buzz-label">&#9889; Buzz In</div>
+    <div class="buzz-row">
+      <button class="buzz-btn team1" id="buzzBtn1" onclick="buzz(0)">&#9889; <span id="buzzLabel1">Team 1</span></button>
+      <button class="buzz-btn team2" id="buzzBtn2" onclick="buzz(1)">&#9889; <span id="buzzLabel2">Team 2</span></button>
+    </div>
+    <button class="clear-buzz-btn" onclick="clearBuzz()">Clear Buzz</button>
+  </div>
+
+  <div class="reveal-hint">TAP ANSWER TO REVEAL ON PROJECTOR</div>
+  <div class="host-board" id="hostBoard"></div>
+  <div class="strikes-row" id="strikesRow"></div>
+  <div class="pot">Points on board: <span id="potVal">0</span></div>
+
+  <button class="btn btn-red" style="width:100%;font-size:1.2rem;margin-bottom:8px;" onclick="addStrike()">&#10007; Add Strike</button>
+
+  <!-- STEAL (shows after 3 strikes) -->
+  <div class="steal-section" id="stealSection">
+    <div class="steal-label">&#128073; STEAL OPPORTUNITY</div>
+    <div class="steal-row">
+      <button class="btn btn-gold" onclick="triggerSteal(0)" id="stealBtn1">Team 1 Steals</button>
+      <button class="btn btn-gold" onclick="triggerSteal(1)" id="stealBtn2">Team 2 Steals</button>
+    </div>
+  </div>
+
+  <div class="award-row">
+    <button class="btn btn-gold" onclick="award(0)" id="awardBtn1">Give to Team 1</button>
+    <button class="btn btn-gold" onclick="award(1)" id="awardBtn2">Give to Team 2</button>
+  </div>
+  <div style="text-align:center;">
+    <button class="btn btn-blue" onclick="nextRound()">Next Round &#9654;</button>
+  </div>
+  <div class="ctrl-end">
+    <button class="btn btn-xs" style="background:#222;color:#888;border:1px solid #444;margin-top:12px;" onclick="endGame()">End &amp; Show Winner</button>
+  </div>
+</div>
+
+<!-- Strike overlay -->
+<div class="overlay" id="strikeOverlay">
+  <div class="ov-box">
+    <h2>3 Strikes!</h2>
+    <p>Points on board: <strong id="ovPts">0</strong></p>
+    <p style="margin-top:8px;font-size:0.9rem;">Trigger a steal or award directly:</p>
+    <div class="ov-btns" style="margin-top:16px;">
+      <button class="btn btn-red" onclick="triggerSteal(0); closeOv('strikeOverlay')" id="ovSteal1">Team 1 Steals</button>
+      <button class="btn btn-red" onclick="triggerSteal(1); closeOv('strikeOverlay')" id="ovSteal2">Team 2 Steals</button>
+    </div>
+    <div class="ov-btns" style="margin-top:10px;">
+      <button class="btn btn-gold btn-sm" onclick="award(0); closeOv('strikeOverlay')">Award to Team 1</button>
+      <button class="btn btn-gold btn-sm" onclick="award(1); closeOv('strikeOverlay')">Award to Team 2</button>
+    </div>
+  </div>
+</div>
+
+<!-- Winner overlay -->
+<div class="overlay" id="winnerOverlay">
+  <div class="ov-box">
+    <div style="font-size:3rem;">&#127881;</div>
+    <h2 id="winnerTitle">Team 1 Wins!</h2>
+    <div class="ov-pts" id="winnerPts">0</div>
+    <p style="margin-bottom:20px;">points</p>
+    <div class="ov-btns">
+      <button class="btn btn-gold" onclick="newGame()">&#9654; New Game</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var ABLY_KEY = '96p4fg.n0VtNQ:JcsQ2Ez0DvYNtTp0DMFJnYThEPqFvWK1B9w34D6VJuE';
+var CHANNEL = 'family-feud-game';
+
+var defaultQs = [
+  {q:"Name something you find in a fridge",answers:[{a:"Milk",pts:38},{a:"Cheese",pts:22},{a:"Leftovers",pts:16},{a:"Beer",pts:12},{a:"Butter",pts:8},{a:"Eggs",pts:4}]},
+  {q:"Name a reason someone might be late to work",answers:[{a:"Traffic",pts:42},{a:"Slept in",pts:28},{a:"Train delay",pts:14},{a:"Kids",pts:9},{a:"No parking",pts:5},{a:"Forgot something",pts:2}]},
+  {q:"Name something people do on their phone in bed",answers:[{a:"Scroll social media",pts:45},{a:"Watch videos",pts:25},{a:"Text",pts:14},{a:"Play games",pts:10},{a:"Online shop",pts:6}]},
+  {q:"Name a sport people watch but never play",answers:[{a:"Formula 1",pts:32},{a:"Golf",pts:28},{a:"Horse racing",pts:18},{a:"Boxing",pts:13},{a:"Snooker",pts:9}]},
+  {q:"Name something you'd find at a birthday party",answers:[{a:"Cake",pts:44},{a:"Balloons",pts:28},{a:"Presents",pts:16},{a:"Music",pts:8},{a:"Candles",pts:4}]},
+  {q:"Name something people collect as a hobby",answers:[{a:"Stamps",pts:35},{a:"Coins",pts:27},{a:"Vinyl records",pts:17},{a:"Action figures",pts:12},{a:"Cards",pts:9}]},
+  {q:"Name something you do before a big night out",answers:[{a:"Shower",pts:40},{a:"Get dressed up",pts:30},{a:"Pre-drinks",pts:18},{a:"Eat a big meal",pts:8},{a:"Book a taxi",pts:4}]},
+  {q:"Name a famous person called David",answers:[{a:"David Beckham",pts:48},{a:"David Bowie",pts:24},{a:"David Attenborough",pts:16},{a:"David Hasselhoff",pts:8},{a:"King David",pts:4}]},
+  {q:"Name something you'd find in a gym bag",answers:[{a:"Trainers",pts:38},{a:"Water bottle",pts:30},{a:"Towel",pts:18},{a:"Protein bar",pts:9},{a:"Headphones",pts:5}]},
+  {q:"Name something people argue about on holiday",answers:[{a:"Where to eat",pts:36},{a:"Money / spending",pts:28},{a:"Sun vs sightseeing",pts:18},{a:"Who's driving",pts:12},{a:"What time to leave",pts:6}]}
+];
+
+var questions = JSON.parse(JSON.stringify(defaultQs));
+var gameQs=[], round=0, strikes=0, scores=[0,0], revealed=[], pot=0;
+var teamNames=['Team 1','Team 2'];
+var teamColors=['#2a6abf','#bf2a2a'];
+var currentBuzz=null, stealActive=false;
+var ably, channel;
+
+// ── ABLY ──
+function initAbly() {
+  ably = new Ably.Realtime({key: ABLY_KEY, clientId: 'host'});
+  ably.connection.on('connected', function() {
+    document.getElementById('connDot').classList.add('connected');
+    document.getElementById('connStatus').textContent = 'Live';
+  });
+  ably.connection.on('disconnected', function() {
+    document.getElementById('connDot').classList.remove('connected');
+    document.getElementById('connStatus').textContent = 'Disconnected';
+  });
+  channel = ably.channels.get(CHANNEL);
+  // Listen for buzz from buzzer page
+  channel.subscribe('buzz', function(msg) {
+    var d = msg.data;
+    if (currentBuzz) return; // already buzzed
+    currentBuzz = {team: d.team, teamName: teamNames[d.team], color: teamColors[d.team], ts: Date.now()};
+    pushState();
+    renderGameUI();
+  });
+}
+
+function pushState() {
+  if (!channel || !gameQs.length) return;
+  var idx = Math.min(round, gameQs.length-1);
+  var q = gameQs[idx];
+  var state = {
+    teamNames: teamNames,
+    scores: scores.slice(),
+    currentRound: idx,
+    totalRounds: gameQs.length,
+    question: q.q,
+    answers: q.answers,
+    revealed: revealed.slice(),
+    strikes: strikes,
+    buzz: currentBuzz,
+    steal: stealActive ? {teamName: stealActive} : null,
+    winner: null,
+    winnerScore: 0
+  };
+  channel.publish('state', state);
+}
+
+function pushWinner(name, score) {
+  if (!channel) return;
+  var idx = Math.min(round, gameQs.length-1);
+  var q = gameQs[idx];
+  channel.publish('state', {
+    teamNames: teamNames, scores: scores.slice(),
+    currentRound: idx, totalRounds: gameQs.length,
+    question: q.q, answers: q.answers,
+    revealed: revealed.slice(), strikes: strikes,
+    buzz: null, steal: null,
+    winner: name, winnerScore: score
+  });
+}
+
+// ── SETUP ──
+function renderQList() {
+  var html='';
+  for (var i=0;i<questions.length;i++) {
+    var q=questions[i];
+    var tags=q.answers.map(function(a){return '<span class="atag">'+a.a+' ('+a.pts+')</span>';}).join('');
+    html+='<div class="q-card"><div class="q-card-header"><div class="q-title">'+(i+1)+'. '+q.q+'</div><button class="btn btn-xs btn-red" onclick="removeQ('+i+')">&#10005;</button></div><div class="answer-tags">'+tags+'</div></div>';
+  }
+  document.getElementById('questionList').innerHTML=html;
+}
+
+function buildAnswerGrid() {
+  var html='';
+  for (var i=0;i<8;i++) html+='<div class="a-entry"><input type="text" id="a'+i+'" placeholder="Answer '+(i+1)+'"><input type="number" class="pts" id="p'+i+'" placeholder="pts" min="1" max="99"></div>';
+  document.getElementById('answerGrid').innerHTML=html;
+}
+
+function toggleForm() {
+  var f=document.getElementById('addForm'), b=document.getElementById('toggleBtn');
+  var show=f.style.display==='none';
+  f.style.display=show?'block':'none';
+  b.textContent=show?'Cancel':'+ Add Custom Question';
+  if (show) buildAnswerGrid();
+}
+
+function addQuestion() {
+  var q=document.getElementById('newQ').value.trim();
+  if (!q){alert('Enter a question.');return;}
+  var answers=[];
+  for (var i=0;i<8;i++){
+    var a=(document.getElementById('a'+i)||{}).value||'';
+    var p=parseInt((document.getElementById('p'+i)||{}).value||'0');
+    if (a.trim()&&p>0) answers.push({a:a.trim(),pts:p});
+  }
+  if (answers.length<2){alert('Add at least 2 answers with points.');return;}
+  questions.push({q:q,answers:answers});
+  renderQList(); toggleForm();
+  document.getElementById('newQ').value='';
+}
+
+function removeQ(i){questions.splice(i,1);renderQList();}
+
+function startGame() {
+  teamNames[0]=document.getElementById('team1name').value.trim()||'Team 1';
+  teamNames[1]=document.getElementById('team2name').value.trim()||'Team 2';
+  if (!questions.length){alert('Need at least one question!');return;}
+  gameQs=shuffle(questions.slice());
+  scores=[0,0]; round=0;
+  document.getElementById('setup').classList.remove('active');
+  document.getElementById('game').classList.add('active');
+  loadRound();
+}
+
+// ── GAME ──
+function loadRound() {
+  if (round>=gameQs.length){endGame();return;}
+  strikes=0; revealed=[]; pot=0; currentBuzz=null; stealActive=false;
+  document.getElementById('stealSection').classList.remove('show');
+  renderGameUI(); pushState();
+}
+
+function renderGameUI() {
+  var q=gameQs[round];
+  document.getElementById('sn1').textContent=teamNames[0];
+  document.getElementById('sn2').textContent=teamNames[1];
+  document.getElementById('sv1').textContent=scores[0];
+  document.getElementById('sv2').textContent=scores[1];
+  document.getElementById('roundInfo').textContent='Round '+(round+1)+' of '+gameQs.length;
+  document.getElementById('gameQ').textContent=q.q;
+  document.getElementById('potVal').textContent=pot;
+  document.getElementById('awardBtn1').textContent='Give to '+teamNames[0];
+  document.getElementById('awardBtn2').textContent='Give to '+teamNames[1];
+  document.getElementById('buzzLabel1').textContent=teamNames[0];
+  document.getElementById('buzzLabel2').textContent=teamNames[1];
+  document.getElementById('stealBtn1').textContent=teamNames[0]+' Steals';
+  document.getElementById('stealBtn2').textContent=teamNames[1]+' Steals';
+  document.getElementById('ovSteal1').textContent=teamNames[0]+' Steals';
+  document.getElementById('ovSteal2').textContent=teamNames[1]+' Steals';
+
+  // Buzz buttons
+  var b1=document.getElementById('buzzBtn1'), b2=document.getElementById('buzzBtn2');
+  b1.classList.remove('buzzed'); b2.classList.remove('buzzed');
+  if (currentBuzz) {
+    if (currentBuzz.team===0) { b1.classList.add('buzzed'); }
+    else { b2.classList.add('buzzed'); }
+  }
+
+  var boardHtml='';
+  for (var i=0;i<q.answers.length;i++){
+    var a=q.answers[i], cls=revealed.indexOf(i)>=0?'revealed':'';
+    boardHtml+='<div class="host-tile '+cls+'" onclick="revealAnswer('+i+')"><div class="hn">'+(i+1)+'</div><div class="ha">'+a.a+'</div><div class="hp">'+a.pts+'</div></div>';
+  }
+  document.getElementById('hostBoard').innerHTML=boardHtml;
+
+  var sHtml='';
+  for (var j=0;j<3;j++) sHtml+='<div class="str-dot '+(j<strikes?'on':'')+'">&#10007;</div>';
+  document.getElementById('strikesRow').innerHTML=sHtml;
+}
+
+function revealAnswer(i) {
+  if (revealed.indexOf(i)>=0) return;
+  revealed.push(i); pot+=gameQs[round].answers[i].pts;
+  renderGameUI(); pushState();
+}
+
+function buzz(team) {
+  if (currentBuzz) return;
+  currentBuzz={team:team, teamName:teamNames[team], color:teamColors[team], ts:Date.now()};
+  renderGameUI(); pushState();
+}
+
+function clearBuzz() {
+  currentBuzz=null; stealActive=false;
+  document.getElementById('stealSection').classList.remove('show');
+  renderGameUI(); pushState();
+}
+
+function addStrike() {
+  if (strikes>=3) return;
+  strikes++;
+  renderGameUI(); pushState();
+  if (strikes>=3) {
+    document.getElementById('ovPts').textContent=pot;
+    document.getElementById('strikeOverlay').classList.add('show');
+    document.getElementById('stealSection').classList.add('show');
+  }
+}
+
+function triggerSteal(team) {
+  stealActive=teamNames[team];
+  document.getElementById('stealSection').classList.add('show');
+  pushState();
+}
+
+function award(team) {
+  scores[team]+=pot; pot=0;
+  currentBuzz=null; stealActive=false;
+  document.getElementById('stealSection').classList.remove('show');
+  renderGameUI(); pushState();
+}
+
+function nextRound() {round++;loadRound();}
+
+function endGame() {
+  var winner=scores[0]>=scores[1]?0:1;
+  pushWinner(teamNames[winner],scores[winner]);
+  document.getElementById('winnerTitle').textContent=teamNames[winner]+' Wins!';
+  document.getElementById('winnerPts').textContent=scores[winner];
+  document.getElementById('winnerOverlay').classList.add('show');
+}
+
+function newGame() {
+  document.getElementById('winnerOverlay').classList.remove('show');
+  scores=[0,0]; round=0; strikes=0; revealed=[]; pot=0; gameQs=[];
+  currentBuzz=null; stealActive=false;
+  questions=JSON.parse(JSON.stringify(defaultQs));
+  document.getElementById('team1name').value='';
+  document.getElementById('team2name').value='';
+  renderQList();
+  document.getElementById('game').classList.remove('active');
+  document.getElementById('setup').classList.add('active');
+}
+
+function closeOv(id){document.getElementById(id).classList.remove('show');}
+
+function shuffle(arr){
+  for (var i=arr.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=arr[i];arr[i]=arr[j];arr[j]=t;}
+  return arr;
+}
+
+renderQList();
+initAbly();
+</script>
+</body>
+</html>
