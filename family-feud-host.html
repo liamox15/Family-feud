@@ -781,8 +781,7 @@ function finishPlayer() {
   }
 }
 
-renderQList();
-initAbly();
+function showFMResults() {
   document.getElementById('fmPlayerTurn').style.display = 'none';
   document.getElementById('fmResults').style.display = 'block';
 
@@ -830,6 +829,9 @@ initAbly();
     won: total >= 200
   });
 }
+
+renderQList();
+initAbly();
 </script>
 </body>
 </html>
