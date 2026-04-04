@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Family Feud — Display</title>
+<title>Liam's Birthday Family Feud</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.ably.com/lib/ably.min-2.js"></script>
 <style>
@@ -26,7 +26,7 @@
   .tile { background:var(--panel); border:4px solid #1a3a6e; border-radius:10px; display:flex; align-items:center; padding:0 28px; height:clamp(70px,10vh,100px); overflow:hidden; }
   .tile.hidden { justify-content:center; }
   .tile.hidden .tile-num { font-family:'Bebas Neue',sans-serif; font-size:clamp(2rem,4vw,3.5rem); color:rgba(255,255,255,0.15); }
-  .tile.hidden .tile-answer, .tile.hidden .tile-pts { display:none; }
+  .tile.hidden .tile-answer,.tile.hidden .tile-pts { display:none; }
   .tile.revealed { background:linear-gradient(135deg,#0d2e0d,#0a220a); border-color:#2d8c2d; animation:tileFlip 0.45s cubic-bezier(0.34,1.56,0.64,1); }
   @keyframes tileFlip { 0%{transform:scaleY(0);opacity:0} 60%{transform:scaleY(1.08)} 100%{transform:scaleY(1);opacity:1} }
   .tile.revealed .tile-num { font-family:'Bebas Neue',sans-serif; font-size:clamp(1.4rem,2.5vw,2rem); color:rgba(255,255,255,0.3); min-width:40px; }
@@ -38,24 +38,87 @@
   .strike-circle.active { background:var(--red); border-color:var(--red); color:#fff; box-shadow:0 0 28px rgba(204,34,0,0.7); animation:strikeAppear 0.35s cubic-bezier(0.34,1.56,0.64,1); }
   @keyframes strikeAppear { 0%{transform:scale(0) rotate(-30deg)} 70%{transform:scale(1.25) rotate(8deg)} 100%{transform:scale(1) rotate(0)} }
 
-  /* BUZZ OVERLAY */
-  #buzzOverlay { display:none; position:fixed; inset:0; z-index:80; align-items:center; justify-content:center; flex-direction:column; }
-  #buzzOverlay.show { display:flex; }
-  .buzz-flash { position:absolute; inset:0; animation:buzzFlash 0.5s ease; }
-  @keyframes buzzFlash { 0%{opacity:0.8} 100%{opacity:0} }
-  .buzz-team-name { font-family:'Bebas Neue',sans-serif; font-size:clamp(4rem,12vw,9rem); letter-spacing:8px; text-shadow:0 0 60px currentColor, 4px 4px 0 #000; position:relative; z-index:1; animation:buzzPop 0.4s cubic-bezier(0.34,1.56,0.64,1); }
-  @keyframes buzzPop { 0%{transform:scale(0.3);opacity:0} 100%{transform:scale(1);opacity:1} }
-  .buzz-sub { font-family:'Bebas Neue',sans-serif; font-size:2rem; letter-spacing:6px; color:rgba(255,255,255,0.7); position:relative; z-index:1; margin-top:8px; }
+  /* INTRO OVERLAY */
+  #introOverlay {
+    display:none; position:fixed; inset:0; z-index:60;
+    flex-direction:column; align-items:center; justify-content:center;
+    background:var(--blue);
+  }
+  #introOverlay.show { display:flex; }
+  .intro-waiting { text-align:center; }
+  .intro-waiting h2 { font-family:'Bebas Neue',sans-serif; font-size:clamp(2rem,5vw,4rem); color:rgba(255,255,255,0.3); letter-spacing:6px; animation:pulse 2s ease-in-out infinite; }
+  .intro-team-screen { text-align:center; width:100%; padding:40px; }
+  .intro-vs { font-family:'Bebas Neue',sans-serif; font-size:clamp(1rem,3vw,2rem); letter-spacing:8px; color:rgba(255,255,255,0.3); margin-bottom:20px; }
+  .intro-team-name {
+    font-family:'Bebas Neue',sans-serif;
+    font-size:clamp(5rem,16vw,12rem);
+    letter-spacing:6px;
+    line-height:1;
+    animation:introTeamPop 0.6s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .intro-team-name.team0 { color:#4a8fe8; text-shadow:0 0 80px rgba(74,143,232,0.5), 5px 5px 0 #000; }
+  .intro-team-name.team1 { color:#e84a4a; text-shadow:0 0 80px rgba(232,74,74,0.5), 5px 5px 0 #000; }
+  .intro-subtitle { font-family:'Bebas Neue',sans-serif; font-size:clamp(1.2rem,3vw,2.5rem); letter-spacing:6px; color:rgba(255,255,255,0.5); margin-top:16px; animation:introFadeUp 0.5s ease 0.3s both; }
+  .intro-fire { font-size:clamp(3rem,8vw,6rem); margin-top:20px; animation:introBounce 0.8s cubic-bezier(0.34,1.56,0.64,1) 0.2s both; }
+  @keyframes introTeamPop { 0%{transform:scale(0.1) rotate(-8deg);opacity:0} 70%{transform:scale(1.05) rotate(2deg)} 100%{transform:scale(1) rotate(0);opacity:1} }
+  @keyframes introFadeUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+  @keyframes introBounce { 0%{transform:scale(0);opacity:0} 60%{transform:scale(1.3)} 100%{transform:scale(1);opacity:1} }
+  #eventBanner { position:fixed; top:0; left:0; right:0; z-index:90; display:flex; align-items:center; justify-content:center; flex-direction:column; padding:16px 40px; transform:translateY(-100%); transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1); pointer-events:none; }
+  #eventBanner.show { transform:translateY(0); }
+  #eventBanner.buzz-style { background:linear-gradient(135deg,#1a4a8e,#2a6abf); border-bottom:5px solid var(--gold); }
+  #eventBanner.steal-style { background:linear-gradient(135deg,#8e0000,#cc2200); border-bottom:5px solid var(--gold); }
+  .banner-main { font-family:'Bebas Neue',sans-serif; font-size:clamp(2.5rem,6vw,5rem); letter-spacing:8px; color:#fff; text-shadow:3px 3px 0 #000; line-height:1; }
+  .banner-sub { font-family:'Bebas Neue',sans-serif; font-size:clamp(1.2rem,2.5vw,2rem); letter-spacing:4px; color:rgba(255,255,255,0.8); margin-top:4px; }
 
-  /* STEAL OVERLAY */
-  #stealOverlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.88); z-index:85; align-items:center; justify-content:center; flex-direction:column; }
-  #stealOverlay.show { display:flex; }
-  .steal-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(5rem,14vw,11rem); color:var(--red); letter-spacing:8px; text-shadow:0 0 60px rgba(204,34,0,0.7),4px 4px 0 #000; animation:stealIn 0.5s cubic-bezier(0.34,1.56,0.64,1); }
-  @keyframes stealIn { 0%{transform:scale(0.2) rotate(-10deg);opacity:0} 100%{transform:scale(1) rotate(0);opacity:1} }
-  .steal-sub { font-family:'Bebas Neue',sans-serif; font-size:2rem; letter-spacing:4px; color:rgba(255,255,255,0.6); margin-top:8px; }
-  .steal-team { font-family:'Bebas Neue',sans-serif; font-size:3rem; letter-spacing:4px; color:var(--gold); margin-top:16px; }
+  /* FAST MONEY */
+  #fmScreen { display:none; position:fixed; inset:0; z-index:70; flex-direction:column; background:var(--blue); }
+  #fmScreen.show { display:flex; }
+  .fm-header { background:linear-gradient(135deg,#7a0000,#cc2200,#7a0000); border-bottom:5px solid var(--gold); padding:16px 40px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+  .fm-header h1 { font-family:'Bebas Neue',sans-serif; font-size:3rem; color:var(--gold); letter-spacing:8px; text-shadow:3px 3px 0 #000; }
+  .fm-header .fm-sub { font-family:'Bebas Neue',sans-serif; font-size:1.2rem; letter-spacing:4px; color:rgba(255,255,255,0.6); }
+  .fm-board { flex:1; display:flex; flex-direction:column; gap:12px; padding:24px 40px; justify-content:center; }
+  .fm-row { display:flex; align-items:center; gap:16px; background:var(--panel); border:3px solid #1a3a6e; border-radius:10px; padding:14px 24px; min-height:70px; }
+  .fm-row.active { border-color:var(--gold); background:#112240; }
+  .fm-row.answered { border-color:#2d8c2d; background:linear-gradient(135deg,#0d2e0d,#0a220a); }
+  .fm-row.match { border-color:#f5c842; background:linear-gradient(135deg,#2a2200,#1a1500); animation:matchPulse 0.5s ease; }
+  @keyframes matchPulse { 0%{transform:scale(1.02)} 50%{transform:scale(1.04)} 100%{transform:scale(1.02)} }
+  .fm-qnum { font-family:'Bebas Neue',sans-serif; font-size:1.8rem; color:rgba(255,255,255,0.2); min-width:40px; }
+  .fm-question { flex:1; font-family:'Bebas Neue',sans-serif; font-size:clamp(1.2rem,2.5vw,2rem); letter-spacing:2px; color:rgba(255,255,255,0.7); }
+  .fm-answer { font-family:'Bebas Neue',sans-serif; font-size:clamp(1.4rem,3vw,2.4rem); letter-spacing:2px; color:#fff; flex:1; text-align:right; }
+  .fm-pts { font-family:'Bebas Neue',sans-serif; font-size:clamp(1.8rem,3.5vw,2.8rem); color:var(--gold); min-width:80px; text-align:right; }
+  .fm-match-badge { font-family:'Bebas Neue',sans-serif; font-size:1rem; letter-spacing:3px; color:var(--gold); background:rgba(245,200,66,0.15); border:1px solid var(--gold); border-radius:4px; padding:2px 10px; }
+  .fm-timer { font-family:'Bebas Neue',sans-serif; font-size:5rem; color:var(--gold); text-shadow:0 0 30px rgba(245,200,66,0.5),3px 3px 0 #000; line-height:1; }
+  .fm-timer.warning { color:#ff6644; text-shadow:0 0 30px rgba(255,100,68,0.5),3px 3px 0 #000; animation:timerPulse 0.5s ease infinite; }
+  @keyframes timerPulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+  .fm-total-bar { background:rgba(0,0,0,0.5); border-top:3px solid rgba(245,200,66,0.2); padding:14px 40px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; }
+  .fm-total-label { font-family:'Bebas Neue',sans-serif; font-size:1.2rem; letter-spacing:3px; color:rgba(255,255,255,0.4); }
+  .fm-total-val { font-family:'Bebas Neue',sans-serif; font-size:2.5rem; color:var(--gold); }
 
-  /* WINNER */
+  /* FM Result screen */
+  .fm-result-screen { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px; }
+  .fm-jackpot { font-family:'Bebas Neue',sans-serif; font-size:clamp(4rem,12vw,9rem); color:var(--gold); letter-spacing:6px; text-shadow:0 0 60px rgba(245,200,66,0.6),5px 5px 0 #000; animation:jackpotPop 0.6s cubic-bezier(0.34,1.56,0.64,1); }
+  @keyframes jackpotPop { from{transform:scale(0.2);opacity:0} to{transform:scale(1);opacity:1} }
+  #reactionOverlay {
+    display:none; position:fixed; inset:0; z-index:95;
+    align-items:center; justify-content:center; flex-direction:column;
+  }
+  #reactionOverlay.show { display:flex; animation:reactionFadeIn 0.3s ease; }
+  #reactionOverlay.hooray { background:radial-gradient(circle at center, #1a5c1a, #062006); }
+  #reactionOverlay.boo { background:radial-gradient(circle at center, #5c0000, #1a0000); }
+  .reaction-emoji { font-size:clamp(5rem,15vw,10rem); animation:reactionBounce 0.5s cubic-bezier(0.34,1.56,0.64,1); }
+  .reaction-word {
+    font-family:'Bebas Neue',sans-serif;
+    font-size:clamp(5rem,18vw,13rem);
+    letter-spacing:10px;
+    line-height:1;
+    animation:reactionPop 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  #reactionOverlay.hooray .reaction-word { color:#f5c842; text-shadow:0 0 80px rgba(245,200,66,0.6), 5px 5px 0 #000; }
+  #reactionOverlay.boo .reaction-word { color:#ff4444; text-shadow:0 0 80px rgba(255,68,68,0.6), 5px 5px 0 #000; }
+  .reaction-team { font-family:'Bebas Neue',sans-serif; font-size:clamp(1.5rem,4vw,3rem); letter-spacing:6px; color:rgba(255,255,255,0.7); margin-top:10px; }
+  @keyframes reactionFadeIn { from{opacity:0} to{opacity:1} }
+  @keyframes reactionBounce { 0%{transform:scale(0) rotate(-20deg);opacity:0} 70%{transform:scale(1.2) rotate(5deg)} 100%{transform:scale(1) rotate(0)} }
+  @keyframes reactionPop { 0%{transform:scale(0.2);opacity:0} 70%{transform:scale(1.05)} 100%{transform:scale(1);opacity:1} }
   #winnerOverlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.92); z-index:100; align-items:center; justify-content:center; flex-direction:column; }
   #winnerOverlay.show { display:flex; }
   .winner-crown { font-size:8rem; animation:crownBounce 1s ease infinite alternate; }
@@ -80,8 +143,11 @@
 <body>
 
 <div id="waiting">
-  <h1>Family Feud</h1>
+  <h1>Liam's Birthday 🎂</h1>
   <p>Waiting for host to start…</p>
+  <div id="audioUnlock" style="margin-top:32px;font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:3px;color:rgba(255,255,255,0.3);cursor:pointer;padding:12px 24px;border:1px solid rgba(255,255,255,0.15);border-radius:6px;" onclick="unlockAudio()">
+    🔊 TAP TO ENABLE SOUND
+  </div>
 </div>
 
 <div id="mainDisplay" style="display:none;flex-direction:column;height:100vh;width:100vw;">
@@ -91,7 +157,7 @@
       <div class="team-score" id="team1score">0</div>
     </div>
     <div class="title-center">
-      <h1>Family Feud</h1>
+      <h1>Liam's Birthday 🎂</h1>
       <div class="round-label" id="roundLabel">Round 1</div>
     </div>
     <div class="score-side" id="rightTeam">
@@ -99,23 +165,46 @@
       <div class="team-score" id="team2score">0</div>
     </div>
   </div>
-  <div class="question-bar"><p id="questionText">Loading…</p></div>
+  <div class="question-bar">
+    <div id="demoBadge" style="display:none;font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:4px;color:var(--gold);opacity:0.7;margin-bottom:6px;">🎓 DEMO ROUND — NO POINTS</div>
+    <p id="questionText">Loading…</p>
+  </div>
   <div class="board" id="answerBoard"></div>
   <div class="strikes-bar" id="strikesBar"></div>
 </div>
 
-<!-- Buzz overlay -->
-<div id="buzzOverlay">
-  <div class="buzz-flash" id="buzzFlash"></div>
-  <div class="buzz-team-name" id="buzzTeamName">TEAM 1</div>
-  <div class="buzz-sub">BUZZED IN!</div>
+<!-- Intro overlay -->
+<div id="introOverlay">
+  <div id="introContent"></div>
 </div>
 
-<!-- Steal overlay -->
-<div id="stealOverlay">
-  <div class="steal-title">STEAL!</div>
-  <div class="steal-sub">One chance to answer</div>
-  <div class="steal-team" id="stealTeamName"></div>
+<!-- Fast Money screen -->
+<div id="fmScreen">
+  <div class="fm-header">
+    <h1>⚡ Fast Money</h1>
+    <div>
+      <div class="fm-sub" id="fmPlayerLabel">PLAYER 1 — 60 SECONDS</div>
+      <div class="fm-timer" id="fmTimer">60</div>
+    </div>
+  </div>
+  <div class="fm-board" id="fmBoard"></div>
+  <div class="fm-total-bar">
+    <div class="fm-total-label">POINTS ON BOARD</div>
+    <div class="fm-total-val" id="fmTotalVal">0</div>
+  </div>
+</div>
+
+<!-- Temporary event banner -->
+<div id="eventBanner">
+  <div class="banner-main" id="bannerMain"></div>
+  <div class="banner-sub" id="bannerSub"></div>
+</div>
+
+<!-- Hooray / Boo reaction overlay -->
+<div id="reactionOverlay">
+  <div class="reaction-emoji" id="reactionEmoji">🎉</div>
+  <div class="reaction-word" id="reactionWord">HOORAY!</div>
+  <div class="reaction-team" id="reactionTeam"></div>
 </div>
 
 <!-- Winner overlay -->
@@ -127,135 +216,353 @@
 </div>
 
 <script>
-const ABLY_KEY = '96p4fg.n0VtNQ:JcsQ2Ez0DvYNtTp0DMFJnYThEPqFvWK1B9w34D6VJuE';
-const CHANNEL = 'family-feud-game';
+var ABLY_KEY = '96p4fg.n0VtNQ:JcsQ2Ez0DvYNtTp0DMFJnYThEPqFvWK1B9w34D6VJuE';
+var CHANNEL  = 'family-feud-game';
+var lastState = null;
+// ── FAST MONEY ──
+var fmTimerInterval = null;
+var fmTimeLeft = 60;
+var fmState = { questions:[], answers:[], player:1 };
 
-let lastState = null;
-let ably, channel;
+function applyFM(data) {
+  if (data.phase === 'intro') {
+    document.getElementById('fmScreen').classList.add('show');
+    document.getElementById('fmBoard').innerHTML =
+      '<div style="text-align:center;">'
+      + '<div style="font-size:6rem;">⚡</div>'
+      + '<div style="font-family:\'Bebas Neue\',sans-serif;font-size:clamp(3rem,10vw,7rem);color:var(--gold);letter-spacing:8px;text-shadow:3px 3px 0 #000;">FAST MONEY!</div>'
+      + '<div style="font-family:\'Bebas Neue\',sans-serif;font-size:clamp(1rem,3vw,2rem);color:rgba(255,255,255,0.5);letter-spacing:4px;margin-top:12px;">' + data.winnerName + ' — Can you score 200?</div>'
+      + '</div>';
+    document.getElementById('fmTimer').textContent = '';
+    document.getElementById('fmTotalVal').textContent = '0';
+  }
+  else if (data.phase === 'player') {
+    fmState.questions = data.questions;
+    fmState.player = data.player;
+    fmState.answers = Array(5).fill(null).map(function(){ return {answer:'',pts:0}; });
+    fmTimeLeft = data.timerSecs;
+    document.getElementById('fmPlayerLabel').textContent = 'PLAYER ' + data.player + ' — ' + data.timerSecs + ' SECONDS';
+    renderFMBoard(false);
+    startFMTimer(data.timerSecs);
+  }
+  else if (data.phase === 'answer') {
+    stopFMTimer();
+    var isP2 = data.player === 2;
+    if (data.qIndex < 5) {
+      fmState.answers[data.qIndex] = {
+        answer: data.answer, pts: data.pts,
+        p1Answer: isP2 && data.p1Answers ? data.p1Answers[data.qIndex].answer : data.answer,
+        p1Pts: isP2 && data.p1Answers ? data.p1Answers[data.qIndex].pts : data.pts,
+        isMatch: isP2 && data.p1Answers && data.answer.toLowerCase() === data.p1Answers[data.qIndex].answer.toLowerCase()
+      };
+      if (fmState.answers[data.qIndex].isMatch) sfxAward();
+    }
+    renderFMBoard(isP2);
+    startFMTimer(fmTimeLeft);
+  }
+  else if (data.phase === 'p1done') {
+    stopFMTimer();
+    document.getElementById('fmBoard').innerHTML =
+      '<div style="text-align:center;">'
+      + '<div style="font-size:5rem;margin-bottom:16px;">👋</div>'
+      + '<div style="font-family:\'Bebas Neue\',sans-serif;font-size:clamp(2.5rem,8vw,6rem);color:var(--gold);letter-spacing:6px;">PLAYER 1 DONE!</div>'
+      + '<div style="font-family:\'Bebas Neue\',sans-serif;font-size:clamp(1rem,3vw,2rem);color:rgba(255,255,255,0.4);letter-spacing:4px;margin-top:16px;">Bring in Player 2…</div>'
+      + '</div>';
+    document.getElementById('fmTimer').textContent = '';
+  }
+  else if (data.phase === 'results') {
+    stopFMTimer();
+    document.getElementById('fmTimer').textContent = '';
+    document.getElementById('fmPlayerLabel').textContent = 'FINAL RESULTS';
+    var html = '';
+    var total = 0;
+    for (var i = 0; i < 5; i++) {
+      var p1 = data.p1Answers[i], p2 = data.p2Answers[i];
+      var isMatch = p1.answer && p2.answer && p1.answer.toLowerCase() === p2.answer.toLowerCase();
+      var pts = isMatch ? (p1.pts + p2.pts) * 2 : (p1.pts + p2.pts);
+      total += pts;
+      html += '<div class="fm-row '+(isMatch?'match':'answered')+'">'
+        + '<div class="fm-qnum">'+(i+1)+'</div>'
+        + '<div class="fm-question">'+data.questions[i]+'</div>'
+        + '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;">'
+          + '<div style="font-family:\'Bebas Neue\',sans-serif;font-size:clamp(0.8rem,1.5vw,1.1rem);color:#aaa;">P1: '+p1.answer+'</div>'
+          + '<div style="font-family:\'Bebas Neue\',sans-serif;font-size:clamp(0.8rem,1.5vw,1.1rem);color:#aaa;">P2: '+p2.answer+'</div>'
+        + '</div>'
+        + (isMatch ? '<div class="fm-match-badge">MATCH!</div>' : '')
+        + '<div class="fm-pts">'+(isMatch?'×2 ':'')+pts+'</div>'
+        + '</div>';
+    }
+    document.getElementById('fmBoard').innerHTML = html;
+    document.getElementById('fmTotalVal').textContent = total;
+    if (data.won) {
+      setTimeout(function() {
+        sfxWinner(); launchConfetti();
+        document.getElementById('fmBoard').innerHTML =
+          '<div class="fm-result-screen">'
+          + '<div class="fm-jackpot">🎊 200! 🎊</div>'
+          + '<div style="font-family:\'Bebas Neue\',sans-serif;font-size:clamp(1.5rem,4vw,3rem);color:rgba(255,255,255,0.6);letter-spacing:6px;margin-top:20px;">JACKPOT!</div>'
+          + '<div style="font-family:\'Bebas Neue\',sans-serif;font-size:clamp(3rem,8vw,6rem);color:var(--gold);margin-top:12px;">'+total+' POINTS</div>'
+          + '</div>';
+      }, 1500);
+    }
+  }
+}
+
+function renderFMBoard(showAnswers) {
+  var html = '';
+  for (var i = 0; i < 5; i++) {
+    var a = fmState.answers[i];
+    var hasAnswer = a && a.answer;
+    html += '<div class="fm-row '+(hasAnswer?'answered':'')+(a&&a.isMatch?' match':'')+'">'
+      + '<div class="fm-qnum">'+(i+1)+'</div>'
+      + '<div class="fm-question">'+fmState.questions[i]+'</div>'
+      + (hasAnswer && showAnswers ? '<div class="fm-answer">'+a.answer+'</div>' : (hasAnswer ? '<div class="fm-answer" style="color:rgba(255,255,255,0.15);">— hidden —</div>' : '<div class="fm-answer"></div>'))
+      + (hasAnswer ? '<div class="fm-pts">'+a.pts+'</div>' : '<div class="fm-pts"></div>')
+      + (a&&a.isMatch ? '<div class="fm-match-badge">MATCH!</div>' : '')
+      + '</div>';
+  }
+  document.getElementById('fmBoard').innerHTML = html;
+  var total = fmState.answers.reduce(function(s,a){ return s+(a?a.pts:0); },0);
+  document.getElementById('fmTotalVal').textContent = total;
+}
+
+function startFMTimer(secs) {
+  stopFMTimer();
+  fmTimeLeft = secs;
+  var el = document.getElementById('fmTimer');
+  el.className = 'fm-timer';
+  el.textContent = fmTimeLeft;
+  fmTimerInterval = setInterval(function() {
+    fmTimeLeft--;
+    el.textContent = fmTimeLeft;
+    if (fmTimeLeft <= 10) el.className = 'fm-timer warning';
+    if (fmTimeLeft <= 0) { stopFMTimer(); sfxStrike(); }
+  }, 1000);
+}
+function stopFMTimer() {
+  if (fmTimerInterval) { clearInterval(fmTimerInterval); fmTimerInterval = null; }
+}
+
+// ── BANNER ──
+var bannerTimer = null;
+var ably, channel;
 
 // ── SOUNDS ──
-let AC = null;
+var AC = null;
 function getAC() {
   if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
   if (AC.state === 'suspended') AC.resume();
   return AC;
 }
-document.addEventListener('click', () => getAC(), {once:true});
+
+function unlockAudio() {
+  getAC();
+  // Play a silent buffer to fully unlock
+  var ac = getAC();
+  var buf = ac.createBuffer(1,1,22050);
+  var src = ac.createBufferSource();
+  src.buffer = buf; src.connect(ac.destination); src.start(0);
+  document.getElementById('audioUnlock').textContent = '🔊 SOUND ENABLED';
+  document.getElementById('audioUnlock').style.color = 'rgba(45,140,45,0.8)';
+  document.getElementById('audioUnlock').style.borderColor = 'rgba(45,140,45,0.4)';
+}
+
+document.addEventListener('click', function(){ getAC(); }, {once:true});
 
 function sfxReveal() {
-  const ac = getAC(), t = ac.currentTime;
-  [783.99, 1046.50].forEach((freq, i) => {
-    const osc = ac.createOscillator(), g = ac.createGain();
+  var ac=getAC(), t=ac.currentTime;
+  [783.99,1046.50].forEach(function(freq,i){
+    var osc=ac.createOscillator(), g=ac.createGain();
     osc.connect(g); g.connect(ac.destination);
-    osc.type = 'sine'; osc.frequency.value = freq;
-    const s = t + i * 0.13;
+    osc.type='sine'; osc.frequency.value=freq;
+    var s=t+i*0.13;
     g.gain.setValueAtTime(0,s); g.gain.linearRampToValueAtTime(0.4,s+0.02); g.gain.exponentialRampToValueAtTime(0.001,s+0.55);
     osc.start(s); osc.stop(s+0.6);
   });
 }
-
 function sfxStrike() {
-  const ac = getAC(), t = ac.currentTime;
-  const osc = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
+  var ac=getAC(), t=ac.currentTime;
+  var osc=ac.createOscillator(), g=ac.createGain(), f=ac.createBiquadFilter();
   osc.connect(f); f.connect(g); g.connect(ac.destination);
-  osc.type = 'sawtooth'; osc.frequency.setValueAtTime(280,t); osc.frequency.exponentialRampToValueAtTime(90,t+0.55);
-  f.type = 'lowpass'; f.frequency.value = 800;
+  osc.type='sawtooth'; osc.frequency.setValueAtTime(280,t); osc.frequency.exponentialRampToValueAtTime(90,t+0.55);
+  f.type='lowpass'; f.frequency.value=800;
   g.gain.setValueAtTime(0.55,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.65);
   osc.start(t); osc.stop(t+0.7);
+  var osc2=ac.createOscillator(), g2=ac.createGain();
+  osc2.connect(g2); g2.connect(ac.destination);
+  osc2.type='square'; osc2.frequency.setValueAtTime(70,t); osc2.frequency.exponentialRampToValueAtTime(40,t+0.5);
+  g2.gain.setValueAtTime(0.25,t); g2.gain.exponentialRampToValueAtTime(0.001,t+0.55);
+  osc2.start(t); osc2.stop(t+0.6);
 }
-
 function sfxAward() {
-  const ac = getAC(), t = ac.currentTime;
-  [[523.25,0],[659.25,0.12],[783.99,0.24],[1046.50,0.38],[1318.51,0.54]].forEach(([freq,delay]) => {
-    const osc = ac.createOscillator(), g = ac.createGain();
+  var ac=getAC(), t=ac.currentTime;
+  [[523.25,0],[659.25,0.12],[783.99,0.24],[1046.50,0.38],[1318.51,0.54]].forEach(function(n){
+    var osc=ac.createOscillator(), g=ac.createGain();
     osc.connect(g); g.connect(ac.destination);
-    osc.type = 'triangle'; osc.frequency.value = freq;
-    const s = t+delay;
+    osc.type='triangle'; osc.frequency.value=n[0];
+    var s=t+n[1];
     g.gain.setValueAtTime(0,s); g.gain.linearRampToValueAtTime(0.32,s+0.03); g.gain.exponentialRampToValueAtTime(0.001,s+0.4);
     osc.start(s); osc.stop(s+0.45);
   });
+  var bass=ac.createOscillator(), bg=ac.createGain();
+  bass.connect(bg); bg.connect(ac.destination); bass.type='sine';
+  bass.frequency.setValueAtTime(130,t); bass.frequency.exponentialRampToValueAtTime(60,t+0.25);
+  bg.gain.setValueAtTime(0.45,t); bg.gain.exponentialRampToValueAtTime(0.001,t+0.3);
+  bass.start(t); bass.stop(t+0.35);
 }
-
 function sfxBuzz() {
-  const ac = getAC(), t = ac.currentTime;
-  // Loud descending air-horn style buzz
-  const osc = ac.createOscillator(), g = ac.createGain();
-  osc.connect(g); g.connect(ac.destination);
-  osc.type = 'sawtooth';
-  osc.frequency.setValueAtTime(440, t);
-  osc.frequency.exponentialRampToValueAtTime(220, t+0.3);
-  g.gain.setValueAtTime(0.6, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t+0.4);
+  var ac=getAC(), t=ac.currentTime;
+  var osc=ac.createOscillator(), g=ac.createGain();
+  osc.connect(g); g.connect(ac.destination); osc.type='sawtooth';
+  osc.frequency.setValueAtTime(440,t); osc.frequency.exponentialRampToValueAtTime(220,t+0.3);
+  g.gain.setValueAtTime(0.6,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.4);
   osc.start(t); osc.stop(t+0.4);
-  // second hit
-  const osc2 = ac.createOscillator(), g2 = ac.createGain();
-  osc2.connect(g2); g2.connect(ac.destination);
-  osc2.type = 'square'; osc2.frequency.value = 180;
-  g2.gain.setValueAtTime(0.3, t+0.05); g2.gain.exponentialRampToValueAtTime(0.001, t+0.35);
-  osc2.start(t+0.05); osc2.stop(t+0.4);
 }
-
 function sfxSteal() {
-  const ac = getAC(), t = ac.currentTime;
-  [261.63,329.63,392,523.25].forEach((freq,i) => {
-    const osc = ac.createOscillator(), g = ac.createGain();
-    osc.connect(g); g.connect(ac.destination);
-    osc.type = 'triangle'; osc.frequency.value = freq;
-    const s = t+i*0.1;
+  var ac=getAC(), t=ac.currentTime;
+  [261.63,329.63,392,523.25].forEach(function(freq,i){
+    var osc=ac.createOscillator(), g=ac.createGain();
+    osc.connect(g); g.connect(ac.destination); osc.type='triangle'; osc.frequency.value=freq;
+    var s=t+i*0.1;
     g.gain.setValueAtTime(0,s); g.gain.linearRampToValueAtTime(0.35,s+0.03); g.gain.exponentialRampToValueAtTime(0.001,s+0.4);
     osc.start(s); osc.stop(s+0.45);
   });
 }
-
 function sfxWinner() {
-  const ac = getAC(), t = ac.currentTime;
+  var ac=getAC(), t=ac.currentTime;
   [[523.25,0,0.18],[523.25,0.18,0.18],[523.25,0.36,0.18],[415.30,0.54,0.12],
    [523.25,0.70,0.45],[659.25,0.90,0.18],[783.99,1.10,0.18],[1046.50,1.30,0.7]
-  ].forEach(([freq,delay,dur]) => {
-    const osc = ac.createOscillator(), g = ac.createGain();
-    osc.connect(g); g.connect(ac.destination);
-    osc.type = 'sine'; osc.frequency.value = freq;
-    const s = t+delay;
+  ].forEach(function(n){
+    var osc=ac.createOscillator(), g=ac.createGain();
+    osc.connect(g); g.connect(ac.destination); osc.type='sine'; osc.frequency.value=n[0];
+    var s=t+n[1];
     g.gain.setValueAtTime(0,s); g.gain.linearRampToValueAtTime(0.3,s+0.03);
-    g.gain.setValueAtTime(0.28,s+dur-0.05); g.gain.exponentialRampToValueAtTime(0.001,s+dur+0.08);
-    osc.start(s); osc.stop(s+dur+0.1);
+    g.gain.setValueAtTime(0.28,s+n[2]-0.05); g.gain.exponentialRampToValueAtTime(0.001,s+n[2]+0.08);
+    osc.start(s); osc.stop(s+n[2]+0.1);
   });
+}
+
+var reactionTimer = null;
+function showReaction(type, teamName) {
+  var overlay = document.getElementById('reactionOverlay');
+  var emoji = document.getElementById('reactionEmoji');
+  var word = document.getElementById('reactionWord');
+  var team = document.getElementById('reactionTeam');
+
+  // Reset completely first
+  overlay.style.display = 'none';
+  overlay.className = '';
+  void overlay.offsetWidth; // force reflow
+
+  if (type === 'hooray') {
+    emoji.textContent = ['🎉','🎊','🏆','🥳','🔥'][Math.floor(Math.random()*5)];
+    word.textContent = ['HOORAY!','YES!','GET IN!','BOOM!'][Math.floor(Math.random()*4)];
+    team.textContent = teamName ? teamName + ' WIN THE POINTS!' : '';
+    overlay.className = 'show hooray';
+    sfxHooray();
+  } else {
+    emoji.textContent = ['😂','💀','😬','🙈'][Math.floor(Math.random()*4)];
+    word.textContent = ['BOOOO!','UNLUCKY!','OH NO!','DENIED!'][Math.floor(Math.random()*4)];
+    team.textContent = '';
+    overlay.className = 'show boo';
+    sfxBoo();
+  }
+
+  overlay.style.display = 'flex';
+  if (reactionTimer) clearTimeout(reactionTimer);
+  reactionTimer = setTimeout(function() {
+    overlay.style.display = 'none';
+    overlay.className = '';
+  }, 2500);
+}
+
+function sfxHooray() {
+  var ac=getAC(), t=ac.currentTime;
+  // Ascending happy chords
+  [[523.25,0],[659.25,0.1],[783.99,0.2],[1046.50,0.32],[1318.51,0.46],[1567.98,0.62]].forEach(function(n){
+    var osc=ac.createOscillator(), g=ac.createGain();
+    osc.connect(g); g.connect(ac.destination);
+    osc.type='triangle'; osc.frequency.value=n[0];
+    var s=t+n[1];
+    g.gain.setValueAtTime(0,s); g.gain.linearRampToValueAtTime(0.35,s+0.03); g.gain.exponentialRampToValueAtTime(0.001,s+0.45);
+    osc.start(s); osc.stop(s+0.5);
+  });
+  // Big bass punch
+  var bass=ac.createOscillator(), bg=ac.createGain();
+  bass.connect(bg); bg.connect(ac.destination); bass.type='sine';
+  bass.frequency.setValueAtTime(130,t); bass.frequency.exponentialRampToValueAtTime(55,t+0.3);
+  bg.gain.setValueAtTime(0.5,t); bg.gain.exponentialRampToValueAtTime(0.001,t+0.35);
+  bass.start(t); bass.stop(t+0.4);
+}
+
+function sfxBoo() {
+  var ac=getAC(), t=ac.currentTime;
+  // Descending sad trombone-ish
+  [[220,0,0.3],[196,0.25,0.3],[174.61,0.5,0.3],[155.56,0.75,0.5]].forEach(function(n){
+    var osc=ac.createOscillator(), g=ac.createGain(), f=ac.createBiquadFilter();
+    osc.connect(f); f.connect(g); g.connect(ac.destination);
+    osc.type='sawtooth'; osc.frequency.value=n[0];
+    f.type='lowpass'; f.frequency.value=600;
+    var s=t+n[1];
+    g.gain.setValueAtTime(0,s); g.gain.linearRampToValueAtTime(0.3,s+0.05);
+    g.gain.setValueAtTime(0.28,s+n[2]-0.05); g.gain.exponentialRampToValueAtTime(0.001,s+n[2]+0.05);
+    osc.start(s); osc.stop(s+n[2]+0.1);
+  });
+}
+function showBanner(main, sub, style) {
+  var banner=document.getElementById('eventBanner');
+  document.getElementById('bannerMain').textContent=main;
+  document.getElementById('bannerSub').textContent=sub;
+  banner.className=style;
+  void banner.offsetWidth;
+  banner.classList.add('show');
+  if (bannerTimer) clearTimeout(bannerTimer);
+  bannerTimer=setTimeout(function(){ banner.classList.remove('show'); }, 3000);
 }
 
 // ── STATE ──
 function applyState(state) {
-  document.getElementById('waiting').style.display = 'none';
-  const main = document.getElementById('mainDisplay');
-  main.style.display = 'flex'; main.style.flexDirection = 'column';
+  document.getElementById('waiting').style.display='none';
+  var main=document.getElementById('mainDisplay');
+  main.style.display='flex'; main.style.flexDirection='column';
 
-  document.getElementById('team1name').textContent = state.teamNames[0];
-  document.getElementById('team2name').textContent = state.teamNames[1];
+  document.getElementById('team1name').textContent=state.teamNames[0];
+  document.getElementById('team2name').textContent=state.teamNames[1];
 
-  if (lastState && lastState.scores[0] !== state.scores[0]) {
+  if (lastState && lastState.scores[0]!==state.scores[0]) {
     document.getElementById('leftTeam').classList.remove('flash');
     void document.getElementById('leftTeam').offsetWidth;
     document.getElementById('leftTeam').classList.add('flash');
     sfxAward();
   }
-  if (lastState && lastState.scores[1] !== state.scores[1]) {
+  if (lastState && lastState.scores[1]!==state.scores[1]) {
     document.getElementById('rightTeam').classList.remove('flash');
     void document.getElementById('rightTeam').offsetWidth;
     document.getElementById('rightTeam').classList.add('flash');
-    if (!lastState || lastState.scores[0] === state.scores[0]) sfxAward();
+    if (!lastState || lastState.scores[0]===state.scores[0]) sfxAward();
   }
-  document.getElementById('team1score').textContent = state.scores[0];
-  document.getElementById('team2score').textContent = state.scores[1];
-  document.getElementById('roundLabel').textContent = 'Round ' + (state.currentRound+1) + ' of ' + state.totalRounds;
-  document.getElementById('questionText').textContent = state.question;
+  // Hooray / Boo from explicit reaction field
+  if (state.reaction && state.reaction.ts && (!lastState || !lastState.reaction || lastState.reaction.ts !== state.reaction.ts)) {
+    if (state.reaction.type === 'hooray') {
+      showReaction('hooray', state.reaction.teamName || '');
+    } else if (state.reaction.type === 'boo') {
+      showReaction('boo', '');
+    }
+  }
+  document.getElementById('team1score').textContent=state.scores[0];
+  document.getElementById('team2score').textContent=state.scores[1];
+  document.getElementById('roundLabel').textContent='Round '+(state.currentRound+1)+' of '+state.totalRounds;
+  document.getElementById('questionText').textContent=state.question;
+  document.getElementById('demoBadge').style.display = state.demo ? 'block' : 'none';
 
-  const prev = lastState ? lastState.revealed : [];
-  const newReveals = state.revealed.filter(i => prev.indexOf(i) < 0);
-  if (newReveals.length > 0) sfxReveal();
+  var prev=lastState ? lastState.revealed : [];
+  var newReveals=state.revealed.filter(function(i){ return prev.indexOf(i)<0; });
+  if (newReveals.length>0) sfxReveal();
 
-  document.getElementById('answerBoard').innerHTML = state.answers.map(function(a,i) {
-    var isRev = state.revealed.indexOf(i) >= 0;
-    var wasRev = prev.indexOf(i) >= 0;
-    var newRev = isRev && !wasRev;
+  document.getElementById('answerBoard').innerHTML=state.answers.map(function(a,i){
+    var isRev=state.revealed.indexOf(i)>=0;
+    var wasRev=prev.indexOf(i)>=0;
+    var newRev=isRev&&!wasRev;
     return '<div class="tile '+(isRev?'revealed':'hidden')+'" '+(newRev?'':'style="animation:none"')+'>'
       +'<div class="tile-num">'+(i+1)+'</div>'
       +'<div class="tile-answer">'+a.a+'</div>'
@@ -263,32 +570,34 @@ function applyState(state) {
       +'</div>';
   }).join('');
 
-  var prevStrikes = lastState ? lastState.strikes : 0;
-  if (state.strikes > prevStrikes) sfxStrike();
-  document.getElementById('strikesBar').innerHTML = [0,1,2].map(function(i) {
-    return '<div class="strike-circle '+(i<state.strikes?'active':'')+'">&#10007;</div>';
+  var prevStrikes=lastState ? lastState.strikes : 0;
+  if (state.strikes>prevStrikes) sfxStrike();
+  document.getElementById('strikesBar').innerHTML=[0,1,2].map(function(i){
+    return '<div class="strike-circle '+(i<state.strikes?'active':'')+'">✗</div>';
   }).join('');
 
-  // Buzz
-  if (state.buzz && (!lastState || !lastState.buzz || lastState.buzz.team !== state.buzz.team || lastState.buzz.ts !== state.buzz.ts)) {
-    showBuzz(state.buzz.teamName, state.buzz.color);
-  } else if (!state.buzz) {
-    document.getElementById('buzzOverlay').classList.remove('show');
+  // Buzz banner
+  if (state.buzz && (!lastState || !lastState.buzz || lastState.buzz.ts!==state.buzz.ts)) {
+    showBanner('⚡ '+state.buzz.teamName+' — BUZZED IN!', 'Keep it or pass?', 'buzz-style');
+    sfxBuzz();
+  }
+  if (state.buzzAction==='keep' && (!lastState || lastState.buzzAction!=='keep')) {
+    showBanner('✅ '+state.buzz.teamName+' — KEEPING IT!', "They're answering!", 'buzz-style');
+  }
+  if (state.buzzAction==='pass' && (!lastState || lastState.buzzAction!=='pass')) {
+    showBanner('➡️ PASSED to '+state.buzzPassTo+'!', 'New team answering!', 'buzz-style');
   }
 
-  // Steal
+  // Steal banner
   if (state.steal && (!lastState || !lastState.steal)) {
-    document.getElementById('stealTeamName').textContent = state.steal.teamName;
-    document.getElementById('stealOverlay').classList.add('show');
+    showBanner('🔥 STEAL!', state.steal.teamName+' — one chance to answer!', 'steal-style');
     sfxSteal();
-  } else if (!state.steal) {
-    document.getElementById('stealOverlay').classList.remove('show');
   }
 
   // Winner
   if (state.winner) {
-    document.getElementById('winnerName').textContent = state.winner;
-    document.getElementById('winnerScore').textContent = state.winnerScore + ' points';
+    document.getElementById('winnerName').textContent=state.winner;
+    document.getElementById('winnerScore').textContent=state.winnerScore+' points';
     if (!document.getElementById('winnerOverlay').classList.contains('show')) {
       sfxWinner(); launchConfetti();
     }
@@ -297,51 +606,86 @@ function applyState(state) {
     document.getElementById('winnerOverlay').classList.remove('show');
   }
 
-  lastState = JSON.parse(JSON.stringify(state));
-}
-
-function showBuzz(teamName, color) {
-  sfxBuzz();
-  const overlay = document.getElementById('buzzOverlay');
-  const flash = document.getElementById('buzzFlash');
-  const nameEl = document.getElementById('buzzTeamName');
-  nameEl.textContent = teamName;
-  nameEl.style.color = color || '#f5c842';
-  flash.style.background = color || '#f5c842';
-  overlay.classList.add('show');
-  // Reset flash animation
-  flash.style.animation = 'none';
-  void flash.offsetWidth;
-  flash.style.animation = 'buzzFlash 0.5s ease';
+  lastState=JSON.parse(JSON.stringify(state));
 }
 
 function launchConfetti() {
-  var colors = ['#f5c842','#cc2200','#fff','#2d8c2d','#4488ff','#ff88cc'];
-  for (var i = 0; i < 150; i++) {
-    var el = document.createElement('div');
-    el.className = 'confetti-piece';
-    el.style.left = Math.random()*100+'vw';
-    el.style.background = colors[Math.floor(Math.random()*colors.length)];
-    el.style.animationDuration = (2+Math.random()*3.5)+'s';
-    el.style.animationDelay = (Math.random()*2.5)+'s';
-    el.style.width = el.style.height = (6+Math.random()*12)+'px';
-    el.style.borderRadius = Math.random()>0.5?'50%':'2px';
+  var colors=['#f5c842','#cc2200','#fff','#2d8c2d','#4488ff','#ff88cc'];
+  for (var i=0;i<150;i++){
+    var el=document.createElement('div');
+    el.className='confetti-piece';
+    el.style.left=Math.random()*100+'vw';
+    el.style.background=colors[Math.floor(Math.random()*colors.length)];
+    el.style.animationDuration=(2+Math.random()*3.5)+'s';
+    el.style.animationDelay=(Math.random()*2.5)+'s';
+    el.style.width=el.style.height=(6+Math.random()*12)+'px';
+    el.style.borderRadius=Math.random()>0.5?'50%':'2px';
     document.body.appendChild(el);
-    setTimeout(function(e){return function(){e.remove()}}(el), 7000);
+    setTimeout(function(e){return function(){e.remove();};}(el),7000);
+  }
+}
+
+function sfxIntro() {
+  var ac=getAC(), t=ac.currentTime;
+  // Dramatic drum-roll style build
+  [[130.81,0],[164.81,0.15],[196,0.3],[261.63,0.45],[329.63,0.55],[392,0.65],[523.25,0.78]].forEach(function(n){
+    var osc=ac.createOscillator(), g=ac.createGain();
+    osc.connect(g); g.connect(ac.destination);
+    osc.type='triangle'; osc.frequency.value=n[0];
+    var s=t+n[1];
+    g.gain.setValueAtTime(0,s); g.gain.linearRampToValueAtTime(0.4,s+0.04); g.gain.exponentialRampToValueAtTime(0.001,s+0.35);
+    osc.start(s); osc.stop(s+0.4);
+  });
+}
+
+function applyIntro(data) {
+  var overlay = document.getElementById('introOverlay');
+  var content = document.getElementById('introContent');
+
+  if (data.phase === 'waiting') {
+    overlay.classList.add('show');
+    content.innerHTML = '<div class="intro-waiting"><h2>GET READY…</h2></div>';
+  } else if (data.phase === 'team') {
+    overlay.classList.add('show');
+    var emojis = data.team === 0 ? ['⚡','💪','🔥','👊','🎯'] : ['🔥','💥','⚡','🏆','👑'];
+    var emoji = emojis[Math.floor(Math.random()*emojis.length)];
+    content.innerHTML =
+      '<div class="intro-team-screen">'
+      + '<div class="intro-vs">INTRODUCING</div>'
+      + '<div class="intro-team-name team'+data.team+'">'+data.teamName+'</div>'
+      + '<div class="intro-subtitle">ARE YOU READY?</div>'
+      + '<div class="intro-fire">'+emoji+'</div>'
+      + '</div>';
+    sfxIntro();
+  } else if (data.phase === 'done') {
+    overlay.classList.remove('show');
   }
 }
 
 // ── ABLY ──
 function initAbly() {
-  ably = new Ably.Realtime({ key: ABLY_KEY, clientId: 'projector' });
+  ably = new Ably.Realtime({key:ABLY_KEY, clientId:'projector'});
   channel = ably.channels.get(CHANNEL);
-  channel.subscribe('state', function(msg) {
-    var state = msg.data;
-    var sig = JSON.stringify(state);
-    if (sig !== JSON.stringify(lastState)) applyState(state);
+  channel.subscribe('state', function(msg){
+    var state=msg.data;
+    if (JSON.stringify(state)!==JSON.stringify(lastState)) applyState(state);
   });
-  // Clear stale state on load
-  channel.publish('reset', { from: 'projector' });
+  channel.subscribe('intro', function(msg){
+    applyIntro(msg.data);
+  });
+  channel.subscribe('fm', function(msg){
+    applyFM(msg.data);
+  });
+    // Go back to waiting screen, hide everything
+    lastState = null;
+    document.getElementById('winnerOverlay').classList.remove('show');
+    document.getElementById('mainDisplay').style.display = 'none';
+    document.getElementById('introOverlay').classList.remove('show');
+    document.getElementById('waiting').style.display = 'flex';
+  });
+  ably.connection.on('connected', function(){
+    channel.publish('request-state', {from:'projector'});
+  });
 }
 
 initAbly();
